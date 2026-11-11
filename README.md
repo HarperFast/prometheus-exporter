@@ -171,7 +171,7 @@ curl --location --request PUT 'http://localhost:9926/prometheus_exporter/Prometh
 ## Metrics
 We expose default metrics from the [Prometheus client](https://github.com/siimon/prom-client); a list of the metrics can be found [here](https://github.com/siimon/prom-client/blob/master/example/default-metrics.js).
 
-Metrics specific to Harper (all metrics are [Gauges](https://prometheus.io/docs/concepts/metric_types/#gauge)):
+Metrics specific to Harper (all are [Gauges](https://prometheus.io/docs/concepts/metric_types/#gauge) except `duration`, `cache_resolution`, `transfer`, and `replication_latency`, which are [Summaries](https://prometheus.io/docs/concepts/metric_types/#summary)):
 
 | Metric                                   | Description                                                                                                                                                                                                                                                                       |
 |------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -205,7 +205,7 @@ Metrics specific to Harper (all metrics are [Gauges](https://prometheus.io/docs/
 | `cluster_disconnected_dbs`               | Count of disconnected dbs by node.                                                                                                                                                                                                                                                |
 | `replication_backlog`                    | Number of pending replication consumers by origin, database, & table (for NATS replication only).                                                                                                                                                                                 |
 | `replication_backlog_time`               | The difference in milliseconds between lastReceivedRemoteTime and lastReceivedLocalTime for each of the node's dbs (for Harper replication only).                                                                                                                                 |
-| `replication_latency`                    | Milliseconds from each incoming transaction's timestamp (as recorded remotely) until it finished committing locally, as a summary (quantiles, `_sum`, `_count`) by origin, database, & table (for Harper replication only). Unlike `replication_backlog_time`, which stops when the latest transaction is received, it includes the time to commit each transaction locally, and it is recorded over time rather than calculated from the current `cluster_status`. |
+| `replication_latency`                    | Milliseconds from each incoming transaction's timestamp (as recorded remotely) until it finished committing locally, as a summary (quantiles, `_sum`, `_count`) by origin, database, & table (labels are correct for Harper replication only). Unlike `replication_backlog_time`, which measures only up to when the latest transaction was received, it includes the time to commit each transaction locally, and it is recorded over time rather than calculated from the current `cluster_status`. |
 
 A complete sample response of `/metrics`:
 ```text
