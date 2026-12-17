@@ -163,8 +163,7 @@ void suite('prometheus-exporter', (ctx: ContextWithHarper) => {
   });
 
   void test('authorization is enforced with no settings rows', async () => {
-    // Harper authorizes unauthenticated loopback requests as a super_user, so the refusal
-    // has to be shown with an authenticated user that is not one
+    // Harper authorizes unauthenticated loopback requests as a super_user
     await sendOperation(ctx.harper, {
       operation: 'add_role',
       role: 'metrics_reader',

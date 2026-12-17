@@ -1,5 +1,5 @@
 // The exporter never writes default settings: a row written by a node that has not yet received
-// the cluster's settings replicates out and replaces them. A missing row means the default.
+// the cluster's settings replicates out and replaces them.
 
 export function isAuthorizationForced(forceAuthorizationRecord) {
   return (forceAuthorizationRecord?.value ?? true) === true;
