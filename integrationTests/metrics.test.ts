@@ -153,25 +153,24 @@ void suite('prometheus-exporter', (ctx: ContextWithHarper) => {
     }
   });
 
-  void test('PrometheusExporterSettings table is accessible (REST)', async () => {
-    // The settings table should be populated by the module-level init code
+  void test('startup writes no settings rows', async () => {
+    // A row written at startup by a node that has not yet received the cluster's settings
+    // replicates out and replaces them (#56), so defaults are applied at read time instead
     const res = await authFetch(ctx, '/prometheus_exporter/PrometheusExporterSettings/');
     strictEqual(res.status, 200, `Expected 200 from REST, got ${res.status}`);
     const body = await res.json() as { name: string }[];
     ok(Array.isArray(body), 'Expected array of settings records');
-    const names = body.map((record) => record.name).sort();
-    deepStrictEqual(names, ['allowedUsers', 'customMetrics', 'forceAuthorization']);
+    deepStrictEqual(body.map((record) => record.name), []);
   });
 
-  void test('forceAuthorization setting is initialized', async () => {
-    const res = await authFetch(
-      ctx,
-      '/prometheus_exporter/PrometheusExporterSettings/forceAuthorization',
+  void test('authorization is enforced with no settings rows', async () => {
+    const anonymous = await fetch(`${ctx.harper.httpURL}/prometheus_exporter/metrics`);
+    ok(
+      [401, 403].includes(anonymous.status),
+      `Expected an unauthenticated scrape to be refused, got ${anonymous.status}`,
     );
-    strictEqual(res.status, 200, `Unexpected status ${res.status}`);
-    const body = await res.json() as { name: string; value: unknown };
-    strictEqual(body.name, 'forceAuthorization');
-    strictEqual(body.value, true);
+    const admin = await authFetch(ctx, '/prometheus_exporter/metrics');
+    strictEqual(admin.status, 200, `Expected 200 for a super_user, got ${admin.status}`);
   });
 
   void test('rawCounters off publishes no raw counter samples', async () => {

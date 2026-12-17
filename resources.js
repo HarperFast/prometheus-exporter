@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import process from "node:process";
 import Prometheus from "prom-client";
 import { isFromLocalNode, resolveLocalNodeId } from "./analyticsOrigin.js";
+import { isMetricsReadAllowed } from "./metricsAccess.js";
 import {
   ingest,
   rawCounterPublisher,
@@ -303,17 +304,6 @@ const memory_array_buffers_gauge = new Prometheus.Gauge({
   labelNames: [],
 });
 
-if (server.workerIndex == 0) {
-  let getCount = await PrometheusExporterSettings.getRecordCount({
-    exactCount: false,
-  });
-  if (getCount.recordCount === 0) {
-    PrometheusExporterSettings.put({ name: "forceAuthorization", value: true }),
-      PrometheusExporterSettings.put({ name: "allowedUsers", value: [] }),
-      PrometheusExporterSettings.put({ name: "customMetrics", value: [] });
-  }
-}
-
 const RAW_INGEST_INTERVAL_MS = 15000;
 
 const rawCountersEnabled = async () =>
@@ -405,21 +395,11 @@ class metrics extends Resource {
   lastCPUTimes = process.cpuUsage();
 
   async allowRead(user) {
-    let forceAuthorization = (
-      await PrometheusExporterSettings.get("forceAuthorization")
-    ).value;
-
-    if (forceAuthorization !== true) {
-      return true;
-    }
-
-    let allowedUsers = (await PrometheusExporterSettings.get("allowedUsers"))
-      .value;
-    if (allowedUsers.length > 0) {
-      return allowedUsers.some((allow_user) => {
-        return allow_user === user?.username;
-      });
-    } else return user?.role?.role === "super_user";
+    return isMetricsReadAllowed(
+      user,
+      await PrometheusExporterSettings.get("forceAuthorization"),
+      await PrometheusExporterSettings.get("allowedUsers"),
+    );
   }
 
   getLastScrapeTime() {
