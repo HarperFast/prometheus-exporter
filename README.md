@@ -83,7 +83,7 @@ Metric access is controlled by these settings that can be configured using the [
 1. `forceAuthorization`
   * `true` or `false` (default: unset, which is `true`). If true, you must authenticate with Harper in order to access the metrics endpoint `/prometheus_exporter/metrics`
 2. `allowedUsers`
-   * Array of Username (Harper users) strings (default: unset, which is empty). Only used if `forceAuthorization` is `true`. If empty, the user used to authenticate must be a `super_user`. If there are any strings in the array, those users will be authorized to access as well as any super users.
+   * Array of Username (Harper users) strings (default: unset, which is empty). Only used if `forceAuthorization` is `true`. If empty, the user used to authenticate must be a `super_user`. If there are any strings in the array, only those users are authorized to access; a `super_user` must be listed too.
 3. `customMetrics`
    * Object array of values that define converting Harper custom metric(s) to Prometheus metric(s). The definition is as follows:
      * `metricAttribute` (required): The Harper metric name that needs to be processed as a custom Prometheus metric.

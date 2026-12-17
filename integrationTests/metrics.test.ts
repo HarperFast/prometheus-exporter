@@ -155,8 +155,6 @@ void suite('prometheus-exporter', (ctx: ContextWithHarper) => {
   });
 
   void test('startup writes no settings rows', async () => {
-    // A row written at startup by a node that has not yet received the cluster's settings
-    // replicates out and replaces them (#56), so defaults are applied at read time instead
     const res = await authFetch(ctx, '/prometheus_exporter/PrometheusExporterSettings/');
     strictEqual(res.status, 200, `Expected 200 from REST, got ${res.status}`);
     const body = await res.json() as { name: string }[];

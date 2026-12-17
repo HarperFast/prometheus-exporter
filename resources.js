@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import process from "node:process";
 import Prometheus from "prom-client";
 import { isFromLocalNode, resolveLocalNodeId } from "./analyticsOrigin.js";
-import { isMetricsReadAllowed } from "./metricsAccess.js";
+import { isAuthorizationForced, isUserAllowed } from "./metricsAccess.js";
 import {
   ingest,
   rawCounterPublisher,
@@ -395,9 +395,15 @@ class metrics extends Resource {
   lastCPUTimes = process.cpuUsage();
 
   async allowRead(user) {
-    return isMetricsReadAllowed(
+    if (
+      !isAuthorizationForced(
+        await PrometheusExporterSettings.get("forceAuthorization"),
+      )
+    ) {
+      return true;
+    }
+    return isUserAllowed(
       user,
-      await PrometheusExporterSettings.get("forceAuthorization"),
       await PrometheusExporterSettings.get("allowedUsers"),
     );
   }
