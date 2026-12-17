@@ -1,6 +1,7 @@
 import { suite, test, before, after } from 'node:test';
 import { deepStrictEqual, strictEqual, ok } from 'node:assert/strict';
 import {
+  sendOperation,
   setupHarperWithFixture,
   teardownHarper,
   type ContextWithHarper,
@@ -164,11 +165,25 @@ void suite('prometheus-exporter', (ctx: ContextWithHarper) => {
   });
 
   void test('authorization is enforced with no settings rows', async () => {
-    const anonymous = await fetch(`${ctx.harper.httpURL}/prometheus_exporter/metrics`);
-    ok(
-      [401, 403].includes(anonymous.status),
-      `Expected an unauthenticated scrape to be refused, got ${anonymous.status}`,
-    );
+    // Harper authorizes unauthenticated loopback requests as a super_user, so the refusal
+    // has to be shown with an authenticated user that is not one
+    await sendOperation(ctx.harper, {
+      operation: 'add_role',
+      role: 'metrics_reader',
+      permission: { super_user: false },
+    });
+    await sendOperation(ctx.harper, {
+      operation: 'add_user',
+      role: 'metrics_reader',
+      username: 'prometheus',
+      password: 'scrape-password',
+      active: true,
+    });
+    const creds = Buffer.from('prometheus:scrape-password').toString('base64');
+    const scrape = await fetch(`${ctx.harper.httpURL}/prometheus_exporter/metrics`, {
+      headers: { Authorization: `Basic ${creds}` },
+    });
+    strictEqual(scrape.status, 403, `Expected 403 for a user that is not a super_user, got ${scrape.status}`);
     const admin = await authFetch(ctx, '/prometheus_exporter/metrics');
     strictEqual(admin.status, 200, `Expected 200 for a super_user, got ${admin.status}`);
   });
