@@ -1,6 +1,7 @@
 import { suite, test, before, after } from 'node:test';
 import { deepStrictEqual, strictEqual, ok } from 'node:assert/strict';
 import {
+  sendOperation,
   setupHarperWithFixture,
   teardownHarper,
   type ContextWithHarper,
@@ -153,25 +154,35 @@ void suite('prometheus-exporter', (ctx: ContextWithHarper) => {
     }
   });
 
-  void test('PrometheusExporterSettings table is accessible (REST)', async () => {
-    // The settings table should be populated by the module-level init code
+  void test('startup writes no settings rows', async () => {
     const res = await authFetch(ctx, '/prometheus_exporter/PrometheusExporterSettings/');
     strictEqual(res.status, 200, `Expected 200 from REST, got ${res.status}`);
     const body = await res.json() as { name: string }[];
     ok(Array.isArray(body), 'Expected array of settings records');
-    const names = body.map((record) => record.name).sort();
-    deepStrictEqual(names, ['allowedUsers', 'customMetrics', 'forceAuthorization']);
+    deepStrictEqual(body.map((record) => record.name), []);
   });
 
-  void test('forceAuthorization setting is initialized', async () => {
-    const res = await authFetch(
-      ctx,
-      '/prometheus_exporter/PrometheusExporterSettings/forceAuthorization',
-    );
-    strictEqual(res.status, 200, `Unexpected status ${res.status}`);
-    const body = await res.json() as { name: string; value: unknown };
-    strictEqual(body.name, 'forceAuthorization');
-    strictEqual(body.value, true);
+  void test('authorization is enforced with no settings rows', async () => {
+    // Harper authorizes unauthenticated loopback requests as a super_user
+    await sendOperation(ctx.harper, {
+      operation: 'add_role',
+      role: 'metrics_reader',
+      permission: { super_user: false },
+    });
+    await sendOperation(ctx.harper, {
+      operation: 'add_user',
+      role: 'metrics_reader',
+      username: 'prometheus',
+      password: 'scrape-password',
+      active: true,
+    });
+    const creds = Buffer.from('prometheus:scrape-password').toString('base64');
+    const scrape = await fetch(`${ctx.harper.httpURL}/prometheus_exporter/metrics`, {
+      headers: { Authorization: `Basic ${creds}` },
+    });
+    strictEqual(scrape.status, 403, `Expected 403 for a user that is not a super_user, got ${scrape.status}`);
+    const admin = await authFetch(ctx, '/prometheus_exporter/metrics');
+    strictEqual(admin.status, 200, `Expected 200 for a super_user, got ${admin.status}`);
   });
 
   void test('rawCounters off publishes no raw counter samples', async () => {

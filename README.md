@@ -81,9 +81,9 @@ We define a custom `metrics_path` to tell Prometheus where to access the Harper 
 ## Exporter Settings
 Metric access is controlled by these settings that can be configured using the [REST](https://docs.harperdb.io/docs/developers/rest) endpoint for `prometheus_exporter/PrometheusExporterSettings`. The user used to authenticate these REST requests must have write access to the table `PrometheusExporterSettings`:
 1. `forceAuthorization`
-  * `true` or `false`. If true, you must authenticate with Harper in order to access the metrics endpoint `/prometheus_exporter/metrics`
-2. `authorizedUsers`
-   * Array of Username (Harper users) strings. Only used if `forceAuthorization` is `true`. If empty, the user used to authenticate must be a `super_user`. If there are any strings in the array, those users will be authorized to access as well as any super users.
+  * `true` or `false` (default: unset, which is `true`). If true, you must authenticate with Harper in order to access the metrics endpoint `/prometheus_exporter/metrics`
+2. `allowedUsers`
+   * Array of Username (Harper users) strings (default: unset, which is empty). Only used if `forceAuthorization` is `true`. If empty, the user used to authenticate must be a `super_user`. If there are any strings in the array, only those users are authorized to access; a `super_user` must be listed too.
 3. `customMetrics`
    * Object array of values that define converting Harper custom metric(s) to Prometheus metric(s). The definition is as follows:
      * `metricAttribute` (required): The Harper metric name that needs to be processed as a custom Prometheus metric.
@@ -140,6 +140,9 @@ Metric access is controlled by these settings that can be configured using the [
 4. `rawCounters`
    * `true` or `false` (default: unset, which is off). If true, the exporter also publishes the measured counters described in
      [Measured counters](#measured-counters-rawcounters). Every node picks the setting up within 15 seconds; no restart is needed.
+
+The exporter does not write these settings itself. Until you set one, its record does not exist, a `GET` for it returns nothing,
+and the exporter uses the default. This keeps a node that joins a cluster from replacing the cluster's settings with defaults.
 
 ### Example REST commands
 ```bash
